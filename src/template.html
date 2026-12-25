@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contour Map Explorer</title>
+<meta name="description" content="Search for any place, read its contour lines, and see the same land as 3D terrain.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%238f5524' stroke-width='2.5'%3E%3Crect width='32' height='32' rx='6' fill='%23f4f1e6' stroke='none'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='10'/%3E%3Cellipse cx='17' cy='15' rx='7' ry='5.5'/%3E%3Cellipse cx='18' cy='14.5' rx='2.5' ry='1.8'/%3E%3C/svg%3E">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Contour map"></div>
+
+<div class="top">
+<section class="panel search" aria-label="Find a place">
+  <form id="search-form" role="search">
+    <label for="q">Find a place</label>
+    <div class="row">
+      <input id="q" name="q" type="search" autocomplete="off" placeholder="Peak, town or street">
+      <button type="submit" id="go">Search</button>
+    </div>
+  </form>
+  <p id="search-msg" role="status" hidden></p>
+  <ul id="results" hidden></ul>
+</section>
+<div class="panel alert" id="alert" role="alert" hidden><p id="alert-text"></p><button type="button" id="alert-close">Dismiss</button></div>
+</div>
+
+<div class="bottom">
+<div class="panel view" role="group" aria-label="Map view">
+  <button type="button" id="flat" aria-pressed="true">Flat map</button>
+  <button type="button" id="terrain" aria-pressed="false">3D terrain</button>
+</div>
+
+<section class="panel key" aria-label="Map key">
+  <p id="interval" aria-live="polite"></p>
+  <div id="key-lines">
+    <p><svg width="44" height="12" aria-hidden="true"><path d="M1 8C12 1 28 12 43 4" class="k-index"/></svg><span id="index-text"></span></p>
+    <p><svg width="44" height="12" aria-hidden="true"><path d="M1 8C12 1 28 12 43 4" class="k-minor"/></svg><span id="minor-text"></span></p>
+  </div>
+  <p id="stretch" hidden></p>
+  <button type="button" id="about-open" class="link">About the data</button>
+</section>
+</div>
+
+
+<dialog id="about" aria-labelledby="about-title">
+  <h2 id="about-title">About the data</h2>
+  <p>Contour lines are drawn in your browser from public elevation data. Detail varies by country. Lines are for learning, not for navigation or surveying.</p>
+  <h3>Elevation</h3>
+  <p><a href="https://registry.opendata.aws/terrain-tiles" target="_blank" rel="noopener">Terrain Tiles on AWS</a>, originally built by Mapzen, from these sources:</p>
+  <ul>
+    <li>United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.</li>
+    <li>ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736.</li>
+    <li>Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017.</li>
+    <li>Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich.</li>
+    <li>Canada terrain data contains information licensed under the Open Government Licence – Canada.</li>
+    <li>Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.</li>
+    <li>Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.</li>
+    <li>Mexico terrain data source: INEGI, Continental relief, 2016.</li>
+    <li>New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved).</li>
+    <li>Norway terrain data © Kartverket.</li>
+    <li>United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved.</li>
+  </ul>
+  <h3>Base map and place search</h3>
+  <p><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Place search by <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>. What you type in the search box is sent to that service.</p>
+  <h3>Software</h3>
+  <p>MapLibre GL JS and maplibre-contour, both under the BSD 3-Clause license, and fflate, under the MIT license.</p>
+  <details><summary>Map check</summary><pre id="check"></pre></details>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<script type="module">/*__JS__*/</script>
+</body>
+</html>

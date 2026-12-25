@@ -1,0 +1,14 @@
+{
+  "name": "contour-map",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "maplibre-contour": "^0.2.0",
+    "maplibre-gl": "^6.23.1"
+  }
+}
