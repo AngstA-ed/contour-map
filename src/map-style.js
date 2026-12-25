@@ -7,7 +7,15 @@ const italic = ['Noto Sans Italic'];
 const halo = { 'text-halo-color': 'rgba(251,250,245,0.92)', 'text-halo-width': 1.6 };
 const bigRoads = ['motorway', 'trunk', 'primary', 'secondary'];
 const contourText = { 'symbol-placement': 'line', 'text-field': ['number-format', ['get', 'ele'], { locale: 'en-US' }], 'text-max-angle': ['step', ['zoom'], 80, 13, 50], 'text-padding': 4 };
+const empty = { type: 'FeatureCollection', features: [] };
+const isType = (...types) => ['in', ['get', 'type'], ['literal', types]];
 const byZoom = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
+
+// Peaks carry their height in both units.
+export const peakLabel = (feet) => {
+  const key = feet ? 'ele_ft' : 'ele';
+  return ['concat', '▲\n', name, ['case', ['has', key], ['concat', '\n', ['number-format', ['to-number', ['get', key], 0], { locale: 'en-US' }], feet ? ' ft' : ' m'], '']];
+};
 
 export function mapStyle({ demTiles, demMaxzoom, contourTiles, contourMinzoom }) {
   const demSource = { type: 'raster-dem', encoding: 'terrarium', tiles: demTiles, maxzoom: demMaxzoom, tileSize: 256 };
@@ -28,6 +36,9 @@ export function mapStyle({ demTiles, demMaxzoom, contourTiles, contourMinzoom })
       'dem-shade': { ...demSource, attribution: '<a href="https://registry.opendata.aws/terrain-tiles" target="_blank" rel="noopener">Terrain Tiles</a>' },
       'dem-terrain': demSource,
       contours: { type: 'vector', tiles: contourTiles, minzoom: contourMinzoom, maxzoom: 15 },
+      marks: { type: 'geojson', data: empty },
+      'mark-names': { type: 'geojson', data: empty },
+      'mark-handles': { type: 'geojson', data: empty },
       'contour-names': { type: 'vector', tiles: contourTiles, minzoom: contourMinzoom, maxzoom: 15 },
     },
     sky: { 'sky-color': '#a9cbe0', 'horizon-color': '#eef1ea', 'fog-color': '#eef1ea', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 },
@@ -54,9 +65,16 @@ export function mapStyle({ demTiles, demMaxzoom, contourTiles, contourMinzoom })
       { id: 'contour-label', type: 'symbol', source: 'contour-names', 'source-layer': 'contours', filter: ['>', ['get', 'level'], 0], layout: { ...contourText, 'symbol-spacing': ['step', ['zoom'], 140, 13, 250], 'text-font': bold, 'text-size': 11.5 }, paint: { 'text-color': '#6a380f', ...halo } },
       { id: 'park-name', type: 'symbol', ...names, 'source-layer': 'park', minzoom: 11, filter: ['all', ['has', 'name'], ['==', ['geometry-type'], 'Point']], layout: { 'text-field': name, 'text-font': italic, 'text-size': 11.5, 'text-max-width': 8, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': '#3f6630', ...halo } },
       { id: 'water-name', type: 'symbol', ...names, 'source-layer': 'water_name', layout: { 'text-field': name, 'text-font': italic, 'text-size': 12.5, 'text-max-width': 7 }, paint: { 'text-color': '#245f82', ...halo } },
-      { id: 'peak', type: 'symbol', ...names, 'source-layer': 'mountain_peak', minzoom: 10, filter: ['all', ['in', ['get', 'class'], ['literal', ['peak', 'volcano']]], ['has', 'name']], layout: { 'text-field': ['concat', '▲\n', name, ['case', ['has', 'ele_ft'], ['concat', '\n', ['number-format', ['to-number', ['get', 'ele_ft'], 0], { locale: 'en-US' }], ' ft'], '']], 'text-font': bold, 'text-size': 12, 'symbol-sort-key': ['get', 'rank'], 'text-max-width': 9 }, paint: { 'text-color': '#33261a', ...halo } },
+      { id: 'peak', type: 'symbol', ...names, 'source-layer': 'mountain_peak', minzoom: 10, filter: ['all', ['in', ['get', 'class'], ['literal', ['peak', 'volcano']]], ['has', 'name']], layout: { 'text-field': peakLabel(true), 'text-font': bold, 'text-size': 12, 'symbol-sort-key': ['get', 'rank'], 'text-max-width': 9 }, paint: { 'text-color': '#33261a', ...halo } },
       { id: 'place', type: 'symbol', ...names, 'source-layer': 'place', filter: ['step', ['zoom'], ['in', ['get', 'class'], ['literal', ['city', 'town', 'village']]], 12, ['in', ['get', 'class'], ['literal', ['city', 'town', 'village', 'hamlet', 'suburb', 'neighbourhood', 'island']]]], layout: { 'text-field': name, 'text-font': bold, 'text-size': ['match', ['get', 'class'], 'city', 16, 'town', 14, 'village', 13, 12], 'symbol-sort-key': ['get', 'rank'], 'text-max-width': 8 }, paint: { 'text-color': '#23302b', ...halo } },
       { id: 'region', type: 'symbol', ...names, 'source-layer': 'place', maxzoom: 7, filter: ['in', ['get', 'class'], ['literal', ['country', 'state']]], layout: { 'text-field': name, 'text-font': regular, 'text-size': ['match', ['get', 'class'], 'country', 14, 11], 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': '#4a4456', ...halo } },
+      // What the person draws, above everything else.
+      { id: 'mark-fill', type: 'fill', source: 'marks', filter: isType('shape'), paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['get', 'selected'], 0.3, 0.18] } },
+      { id: 'mark-edge', type: 'line', source: 'marks', filter: isType('line', 'shape'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fffdf5', 'line-width': ['case', ['get', 'selected'], 8, 5.5], 'line-opacity': 0.85 } },
+      { id: 'mark-line', type: 'line', source: 'marks', filter: isType('line', 'shape'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'selected'], 4, 3] } },
+      { id: 'mark-pin', type: 'circle', source: 'marks', filter: isType('pin'), paint: { 'circle-color': ['get', 'color'], 'circle-radius': ['case', ['get', 'selected'], 10, 7.5], 'circle-stroke-color': '#fffdf5', 'circle-stroke-width': 2.5 } },
+      { id: 'mark-handle', type: 'circle', source: 'mark-handles', paint: { 'circle-color': '#fffdf5', 'circle-radius': 6, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 3 } },
+      { id: 'mark-name', type: 'symbol', source: 'mark-names', layout: { 'text-field': ['get', 'label'], 'text-font': bold, 'text-size': ['match', ['get', 'type'], 'text', 17, 13.5], 'text-offset': ['match', ['get', 'type'], 'pin', ['literal', [0, -1.7]], 'line', ['literal', [0, -1]], ['literal', [0, 0]]], 'text-max-width': 12, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': ['get', 'color'], 'text-halo-color': '#fffdf5', 'text-halo-width': 2.2 } },
     ],
   };
 }

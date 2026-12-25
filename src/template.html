@@ -26,6 +26,64 @@
 <div class="panel alert" id="alert" role="alert" hidden><p id="alert-text"></p><button type="button" id="alert-close">Dismiss</button></div>
 </div>
 
+<button type="button" id="tools-open" class="panel" aria-expanded="false" aria-controls="tools">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17l1-4L14 3l3 3L7 16z"/></svg><span>Edit map</span>
+</button>
+<section id="tools" class="panel" aria-label="Edit map" hidden>
+  <label for="map-title">Map title</label>
+  <input id="map-title" type="text" maxlength="100" autocomplete="off">
+  <div class="tool-row" role="group" aria-label="Drawing tools">
+    <button type="button" data-tool="pin"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-6 6-10A6 6 0 0 0 4 8c0 4 6 10 6 10z"/><circle cx="10" cy="8" r="2"/></svg>Pin</button>
+    <button type="button" data-tool="line"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15L8 6l5 6 4-8"/></svg>Line</button>
+    <button type="button" data-tool="shape"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l7-4 6 6-3 8H5z"/></svg>Shape</button>
+    <button type="button" data-tool="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5V3h12v2M10 3v14M7 17h6"/></svg>Text</button>
+  </div>
+  <p id="hint" role="status"></p>
+  <div id="drawing" class="buttons" hidden>
+    <button type="button" id="finish" class="main">Finish</button>
+    <button type="button" id="drop-point">Remove last point</button>
+    <button type="button" id="stop">Cancel</button>
+  </div>
+  <div id="selected" hidden>
+    <h2 id="selected-name"></h2>
+    <label for="label" id="label-name">Label</label>
+    <input id="label" type="text" maxlength="120" autocomplete="off">
+    <p id="facts"></p>
+    <div class="buttons">
+      <button type="button" id="show-profile" class="main">Elevation profile</button>
+      <button type="button" id="remove">Delete</button>
+    </div>
+  </div>
+  <fieldset id="colors" hidden>
+    <legend>Color</legend>
+    <label><input type="radio" name="color" value="red" checked><i style="background:#c0341d"></i>Red</label>
+    <label><input type="radio" name="color" value="blue"><i style="background:#1d5fb0"></i>Blue</label>
+    <label><input type="radio" name="color" value="purple"><i style="background:#7b3fa0"></i>Purple</label>
+    <label><input type="radio" name="color" value="black"><i style="background:#23302b"></i>Black</label>
+  </fieldset>
+  <h2 id="list-title" hidden>On this map</h2>
+  <ul id="list"></ul>
+  <div class="buttons ends">
+    <button type="button" id="undo">Undo</button>
+    <button type="button" id="redo">Redo</button>
+    <button type="button" id="clear">Clear</button>
+  </div>
+  <div class="buttons files">
+    <button type="button" id="save" class="main">Save to file</button>
+    <button type="button" id="open">Open file</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <p id="file-msg" role="status">Your map stays on this device until you share the file.</p>
+  </div>
+</section>
+
+<section id="profile" class="panel" aria-labelledby="profile-title" hidden>
+  <div class="profile-head"><h2 id="profile-title"></h2><button type="button" id="profile-close">Close</button></div>
+  <p id="profile-stats" aria-live="polite"></p>
+  <svg id="chart" tabindex="0" role="img" aria-label="Elevation along the line. Use the left and right arrow keys to read values."></svg>
+  <details><summary>Show as a table</summary><table id="profile-table"></table></details>
+</section>
+<div id="crosshair" aria-hidden="true" hidden></div>
+
 <div class="bottom">
 <div class="panel view" role="group" aria-label="Map view">
   <button type="button" id="flat" aria-pressed="true">Flat map</button>
@@ -38,7 +96,16 @@
     <p><svg width="44" height="12" aria-hidden="true"><path d="M1 8C12 1 28 12 43 4" class="k-index"/></svg><span id="index-text"></span></p>
     <p><svg width="44" height="12" aria-hidden="true"><path d="M1 8C12 1 28 12 43 4" class="k-minor"/></svg><span id="minor-text"></span></p>
   </div>
+  <p id="too-fine" hidden></p>
   <p id="stretch" hidden></p>
+  <details class="settings" open><summary>Change lines and units</summary><div>
+    <label for="choose-interval">Interval</label>
+    <select id="choose-interval"><option value="">Automatic</option></select>
+    <div class="units" role="group" aria-label="Units">
+      <button type="button" id="feet" aria-pressed="true">Feet</button>
+      <button type="button" id="meters" aria-pressed="false">Meters</button>
+    </div>
+  </div></details>
   <button type="button" id="about-open" class="link">About the data</button>
 </section>
 </div>
@@ -47,6 +114,8 @@
 <dialog id="about" aria-labelledby="about-title">
   <h2 id="about-title">About the data</h2>
   <p>Contour lines are drawn in your browser from public elevation data. Detail varies by country. Lines are for learning, not for navigation or surveying.</p>
+  <h3>Your edits</h3>
+  <p>Pins, lines, shapes and text stay in this browser tab until you save them to a file. They are not sent anywhere. To share a map, share its file. The other person opens this page and chooses Edit map, then Open file.</p>
   <h3>Elevation</h3>
   <p><a href="https://registry.opendata.aws/terrain-tiles" target="_blank" rel="noopener">Terrain Tiles on AWS</a>, originally built by Mapzen, from these sources:</p>
   <ul>

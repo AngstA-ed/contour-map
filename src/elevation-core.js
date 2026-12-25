@@ -6,7 +6,7 @@ import { unzlibSync } from 'fflate';
 
 const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 export const DEM_MAXZOOM = 14;
-const FEET = 3.28084;
+export const FEET = 3.28084;
 
 // Decodes an 8-bit RGB or RGBA PNG, which is all this source uses, into elevations in meters.
 export function decodeElevation(bytes) {
@@ -60,10 +60,32 @@ const manager = new mlcontour.LocalDemManager({
   decodeImage: async (bytes) => decodeElevation(bytes),
 });
 
+// Elevation in meters at each [lng, lat], blended from the four nearest cells of the zoom z tiles.
+async function heights(points, z, abort) {
+  const cells = 256 * 2 ** z;
+  const spots = points.map(([lng, lat]) => {
+    const sin = Math.sin(lat * Math.PI / 180);
+    return [((lng + 180) / 360) * cells - 0.5, (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * cells - 0.5];
+  });
+  const wrap = (x) => ((x % cells) + cells) % cells;
+  const clamp = (y) => Math.max(0, Math.min(cells - 1, y));
+  const corners = ([x, y]) => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => [wrap(Math.floor(x) + i), clamp(Math.floor(y) + j)]);
+  const tiles = new Map();
+  for (const spot of spots) for (const [x, y] of corners(spot)) tiles.set(`${x >> 8}/${y >> 8}`, [x >> 8, y >> 8]);
+  await Promise.all([...tiles].map(async ([key, [x, y]]) => tiles.set(key, await manager.fetchAndParseTile(z, x, y, abort))));
+  const cell = ([x, y]) => tiles.get(`${x >> 8}/${y >> 8}`).data[(y & 255) * 256 + (x & 255)];
+  return Float32Array.from(spots, (spot) => {
+    const [a, b, c, d] = corners(spot).map(cell);
+    const fx = spot[0] - Math.floor(spot[0]), fy = spot[1] - Math.floor(spot[1]);
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  });
+}
+
 // Each job answers with an ArrayBuffer the caller may keep.
 export const jobs = {
   image: async ({ z, x, y }, abort) => (await manager.fetchTile(z, x, y, abort)).data.slice().buffer,
-  contours: async ({ z, x, y, interval }, abort) => (await manager.fetchContourTile(z, x, y, {
-    levels: [interval, interval * 5], multiplier: FEET, contourLayer: 'contours', elevationKey: 'ele', levelKey: 'level', extent: 4096, buffer: 1,
+  contours: async ({ z, x, y, interval, feet }, abort) => (await manager.fetchContourTile(z, x, y, {
+    levels: [interval, interval * 5], multiplier: feet ? FEET : 1, contourLayer: 'contours', elevationKey: 'ele', levelKey: 'level', extent: 4096, buffer: 1,
   }, abort)).arrayBuffer,
+  heights: async ({ points, z }, abort) => (await heights(points, z, abort)).buffer,
 };
